@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BolaCafe — Modern Coffee</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --ink:      #0C0B09;
+      --paper:    #F6F3EE;
+      --warm:     #EDE9E0;
+      --rule:     #D6D0C6;
+      --muted:    #8A857C;
+      --sand:     #BBA882;
+      --nav-h:    68px;
+      --serif:    Georgia, 'Times New Roman', serif;
+      --sans:     'Helvetica Neue', Helvetica, Arial, sans-serif;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    /* subtle paper grain */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='400'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='400' height='400' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+      pointer-events: none;
+      z-index: 9999;
+    }
+
+    /* ── UTILS ── */
+    .label {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    /* ── NAV ── */
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 500;
+      height: var(--nav-h);
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      padding: 0 2.5rem;
+      transition: background 0.35s, border-bottom 0.35s;
+    }
+
+    nav.scrolled {
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .nav-links.right { justify-content: flex-end; }
+
+    nav a {
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    nav a:hover { color: var(--sand); }
+
+    .nav-logo {
+      font-size: 13px;
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    /* ── HERO ── */
+    .hero {
+      min-height: 100vh;
+      display: grid;
+      grid-template-columns: 55% 45%;
+      padding-top: var(--nav-h);
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 3.5rem 3rem 3.5rem 3rem;
+      border-right: 1px solid var(--rule);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* giant outline background word */
+    .hero-watermark {
+      position: absolute;
+      bottom: -0.15em;
+      left: -0.04em;
+      font-size: clamp(130px, 20vw, 240px);
+      font-weight: 900;
+      line-height: 1;
+      letter-spacing: -0.06em;
+      color: transparent;
+      -webkit-text-stroke: 1.5px var(--rule);
+      pointer-events: none;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .hero-top {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+    }
+
+    .hero-tag {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: var(--muted);
+      border: 1px solid var(--rule);
+      padding: 0.45rem 0.9rem;
+    }
+
+    .hero-mid {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-headline {
+      font-family: var(--serif);
+      font-size: clamp(50px, 7.5vw, 104px);
+      font-weight: 400;
+      font-style: italic;
+      line-height: 1.0;
+      letter-spacing: -0.025em;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-headline em {
+      font-style: normal;
+      font-family: var(--sans);
+      font-weight: 800;
+      font-size: 0.62em;
+      letter-spacing: 0.06em;
+      display: block;
+      margin-bottom: 0.15em;
+    }
+
+    .hero-desc {
+      font-size: 14.5px;
+      line-height: 1.75;
+      color: var(--muted);
+      max-width: 360px;
+    }
+
+    .hero-bottom {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+    }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.85rem;
+      font-size: 10.5px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--ink);
+      text-decoration: none;
+      border: 1.5px solid var(--ink);
+      padding: 0.95rem 1.6rem;
+      transition: background 0.25s, color 0.25s;
+    }
+
+    .btn-outline:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .btn-outline svg { transition: transform 0.25s; }
+    .btn-outline:hover svg { transform: translateX(4px); }
+
+    .hero-scroll-hint {
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .hero-scroll-hint::after {
+      content: '';
+      display: block;
+      width: 1px;
+      height: 48px;
+      background: var(--rule);
+      animation: pulse-line 1.8s ease-in-out infinite;
+    }
+
+    @keyframes pulse-line {
+      0%, 100% { opacity: 0.3; }
+      50% { opacity: 1; }
+    }
+
+    .hero-right {
+      display: grid;
+      grid-template-rows: 2fr 1fr;
+    }
+
+    .hero-img-main {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-img-main img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .hero-img-caption {
+      position: absolute;
+      bottom: 1.5rem;
+      left: 1.5rem;
+      background: var(--paper);
+      padding: 0.6rem 1rem;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .hero-img-bottom {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid var(--rule);
+    }
+
+    .hero-stat {
+      padding: 2rem 1.5rem;
+      border-right: 1px solid var(--rule);
+    }
+
+    .hero-stat:last-child { border-right: none; }
+
+    .hero-stat-num {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .hero-stat-label {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    /* ── MARQUEE ── */
+    .marquee-wrap {
+      overflow: hidden;
+      background: var(--ink);
+      border-top: 1px solid var(--rule);
+      padding: 0.95rem 0;
+    }
+
+    .marquee-track {
+      display: flex;
+      animation: marquee 22s linear infinite;
+      white-space: nowrap;
+    }
+
+    .marquee-track:hover { animation-play-state: paused; }
+
+    .marquee-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 1.8rem;
+      padding-right: 1.8rem;
+      font-size: 10.5px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: rgba(246, 243, 238, 0.7);
+    }
+
+    .marquee-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--sand);
+      flex-shrink: 0;
+    }
+
+    @keyframes marquee {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+
+    /* ── EDITORIAL SECTION ── */
+    .editorial {
+      display: grid;
+      grid-template-columns: 80px 1fr 1fr;
+      min-height: 80vh;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .editorial-index {
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 3rem 0;
+    }
+
+    .editorial-num {
+      writing-mode: vertical-rl;
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--muted);
+      transform: rotate(180deg);
+    }
+
+    .editorial-num-big {
+      font-size: 80px;
+      font-weight: 900;
+      letter-spacing: -0.05em;
+      color: var(--rule);
+      line-height: 1;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+    }
+
+    .editorial-left {
+      padding: 4rem 3.5rem;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .editorial-left img {
+      width: 100%;
+      aspect-ratio: 3/4;
+      object-fit: cover;
+      display: block;
+    }
+
+    .editorial-left-bottom {
+      padding-top: 2.5rem;
+      border-top: 1px solid var(--rule);
+      margin-top: 2.5rem;
+    }
+
+    .editorial-right {
+      padding: 4rem 3.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .section-eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .section-eyebrow::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--rule);
+    }
+
+    .pull-quote {
+      font-family: var(--serif);
+      font-size: clamp(26px, 3.5vw, 44px);
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1.25;
+      letter-spacing: -0.02em;
+      border-left: 3px solid var(--sand);
+      padding-left: 2rem;
+      margin-bottom: 3rem;
+      color: var(--ink);
+    }
+
+    .body-text {
+      font-size: 15px;
+      line-height: 1.82;
+      color: var(--muted);
+    }
+
+    .body-text + .body-text { margin-top: 1.25rem; }
+
+    /* ── MENU SECTION ── */
+    .menu-section {
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .menu-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      padding: 3rem 3rem 0;
+      padding-bottom: 2.5rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .menu-title {
+      font-size: clamp(38px, 6vw, 80px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+    }
+
+    .menu-title span {
+      font-family: var(--serif);
+      font-style: italic;
+      font-weight: 400;
+    }
+
+    .menu-link {
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink);
+      font-weight: 700;
+      border-bottom: 1.5px solid var(--ink);
+      padding-bottom: 2px;
+      transition: color 0.2s, border-color 0.2s;
+    }
+
+    .menu-link:hover { color: var(--sand); border-color: var(--sand); }
+
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .menu-item {
+      padding: 3rem;
+      border-right: 1px solid var(--rule);
+      transition: background 0.3s;
+      cursor: default;
+    }
+
+    .menu-item:last-child { border-right: none; }
+    .menu-item:hover { background: var(--warm); }
+
+    .menu-item-num {
+      font-size: 9px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 1.75rem;
+    }
+
+    .menu-item-img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: cover;
+      display: block;
+      margin-bottom: 2rem;
+      filter: grayscale(20%);
+      transition: filter 0.4s;
+    }
+
+    .menu-item:hover .menu-item-img { filter: grayscale(0%); }
+
+    .menu-item-name {
+      font-family: var(--serif);
+      font-size: 22px;
+      font-style: italic;
+      font-weight: 400;
+      margin-bottom: 0.6rem;
+    }
+
+    .menu-item-desc {
+      font-size: 13.5px;
+      line-height: 1.7;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .menu-item-price {
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+    }
+
+    /* ── SOURCING SPLIT ── */
+    .sourcing {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 75vh;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .sourcing-image {
+      overflow: hidden;
+      position: relative;
+    }
+
+    .sourcing-image img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .sourcing-content {
+      background: var(--ink);
+      color: var(--paper);
+      padding: 5rem 4rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .sourcing-content .label {
+      color: var(--sand);
+      margin-bottom: 2.5rem;
+    }
+
+    .sourcing-heading {
+      font-size: clamp(38px, 5.5vw, 72px);
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1.0;
+      margin-bottom: 2rem;
+    }
+
+    .sourcing-heading em {
+      font-style: italic;
+      font-family: var(--serif);
+      font-weight: 400;
+    }
+
+    .sourcing-body {
+      font-size: 15px;
+      line-height: 1.82;
+      color: rgba(246, 243, 238, 0.6);
+      max-width: 400px;
+      margin-bottom: 3.5rem;
+    }
+
+    .sourcing-stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      padding-top: 2.5rem;
+      border-top: 1px solid rgba(246, 243, 238, 0.12);
+    }
+
+    .stat-big {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      margin-bottom: 0.4rem;
+    }
+
+    .stat-small {
+      font-size: 9.5px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      font-weight: 600;
+      color: rgba(246, 243, 238, 0.4);
+    }
+
+    /* ── VISIT ── */
+    .visit {
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .visit-main {
+      padding: 5rem 3.5rem;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .visit-heading {
+      font-family: var(--serif);
+      font-size: clamp(52px, 9vw, 128px);
+      font-weight: 400;
+      font-style: italic;
+      line-height: 0.92;
+      letter-spacing: -0.03em;
+    }
+
+    .visit-col {
+      padding: 3rem 2.5rem;
+      border-right: 1px solid var(--rule);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .visit-col:last-child { border-right: none; }
+
+    .visit-field-label {
+      font-size: 9.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 0.75rem;
+    }
+
+    .visit-field-value {
+      font-size: 15px;
+      line-height: 1.7;
+    }
+
+    /* ── FOOTER ── */
+    footer {
+      padding: 1.75rem 2.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-brand {
+      font-size: 11px;
+      letter-spacing: 0.32em;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+
+    .footer-copy {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .footer-nav {
+      display: flex;
+      gap: 2rem;
+    }
+
+    .footer-nav a {
+      font-size: 10px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--muted);
+      font-weight: 600;
+      transition: color 0.2s;
+    }
+
+    .footer-nav a:hover { color: var(--ink); }
+
+    /* ── REVEAL ANIMATION ── */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .reveal-delay-1 { transition-delay: 0.1s; }
+    .reveal-delay-2 { transition-delay: 0.22s; }
+    .reveal-delay-3 { transition-delay: 0.34s; }
+  </style>
+</head>
+<body>
+
+  <!-- ── NAV ── -->
+  <nav id="nav">
+    <div class="nav-links">
+      <a href="#philosophy">Story</a>
+      <a href="#menu">Menu</a>
+    </div>
+    <span class="nav-logo">BolaCafe</span>
+    <div class="nav-links right">
+      <a href="#visit">Visit</a>
+      <a href="#menu" style="color: var(--sand);">Order →</a>
+    </div>
+  </nav>
+
+  <!-- ── HERO ── -->
+  <section class="hero">
+    <div class="hero-left">
+      <div class="hero-watermark" aria-hidden="true">BOLA</div>
+
+      <div class="hero-top">
+        <div class="hero-tag label">Est. 2024</div>
+        <div class="hero-tag label">Jakarta, Indonesia</div>
+      </div>
+
+      <div class="hero-mid">
+        <h1 class="hero-headline">
+          <em>Craft, Stripped</em>
+          to its<br>essence.
+        </h1>
+        <p class="hero-desc">
+          Modern coffee distilled to its purest form — nothing extraneous,
+          nothing half-hearted. Just exceptional beans, honest technique,
+          and a space that earns your silence.
+        </p>
+      </div>
+
+      <div class="hero-bottom">
+        <a href="#menu" class="btn-outline">
+          Explore Menu
+          <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+            <path d="M2.5 7.5H12.5M12.5 7.5L8.5 3.5M12.5 7.5L8.5 11.5"
+              stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </a>
+        <div class="hero-scroll-hint label">Scroll</div>
+      </div>
+    </div>
+
+    <div class="hero-right">
+      <div class="hero-img-main">
+        <img src="https://picsum.photos/seed/coffee-barista-pour/900/1100" alt="Barista pouring coffee">
+        <div class="hero-img-caption">Single Origin · Daily Roasted</div>
+      </div>
+      <div class="hero-img-bottom">
+        <div class="hero-stat">
+          <div class="hero-stat-num">48h</div>
+          <div class="hero-stat-label">Roast to Cup</div>
+        </div>
+        <div class="hero-stat">
+          <div class="hero-stat-num">12+</div>
+          <div class="hero-stat-label">Origin Partners</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── MARQUEE ── -->
+  <div class="marquee-wrap">
+    <div class="marquee-track" aria-hidden="true">
+      <span class="marquee-item"><span class="marquee-dot"></span>Freshly Roasted Daily</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Single Origin Beans</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Artisan Brewed</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Zero Compromise</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Modern Methods</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Clean Flavors</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Ethically Sourced</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Freshly Roasted Daily</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Single Origin Beans</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Artisan Brewed</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Zero Compromise</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Modern Methods</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Clean Flavors</span>
+      <span class="marquee-item"><span class="marquee-dot"></span>Ethically Sourced</span>
+    </div>
+  </div>
+
+  <!-- ── EDITORIAL / PHILOSOPHY ── -->
+  <section class="editorial" id="philosophy">
+    <div class="editorial-index">
+      <div class="editorial-num">No. 01</div>
+      <div class="editorial-num-big">01</div>
+    </div>
+
+    <div class="editorial-left">
+      <img src="https://picsum.photos/seed/coffee-hands-craft/700/900" alt="Coffee craftsmanship" class="reveal">
+      <div class="editorial-left-bottom reveal reveal-delay-1">
+        <div class="label" style="margin-bottom: 0.75rem;">Our Standard</div>
+        <p class="body-text">Every decision — from the farms we choose to the temperature of your water — is deliberate. There are no shortcuts at BolaCafe.</p>
+      </div>
+    </div>
+
+    <div class="editorial-right">
+      <div class="section-eyebrow">
+        <span class="label">Philosophy</span>
+      </div>
+      <blockquote class="pull-quote reveal">
+        "Coffee is not a morning ritual.<br>
+        It's a daily act of intention."
+      </blockquote>
+      <p class="body-text reveal reveal-delay-1">
+        At BolaCafe, we stripped the café back to its core. No superfluous
+        menu items, no visual noise, no compromise on ingredients. What
+        remains is a space built around the quality of a single cup.
+      </p>
+      <p class="body-text reveal reveal-delay-2" style="margin-top: 1.25rem;">
+        We believe freshness is a philosophy, not a marketing line. Our
+        beans are roasted within 48 hours of your order. Our milk arrives
+        every morning. Our water is filtered to the exact mineral profile
+        that lets each origin sing.
+      </p>
+      <p class="body-text reveal reveal-delay-3" style="margin-top: 1.25rem;">
+        This is what it means to care.
+      </p>
+    </div>
+  </section>
+
+  <!-- ── MENU ── -->
+  <section class="menu-section" id="menu">
+    <div class="menu-header">
+      <h2 class="menu-title">The <span>Menu</span></h2>
+      <a href="#" class="menu-link">Full Menu →</a>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-item reveal">
+        <div class="menu-item-num">01 — Espresso</div>
+        <img class="menu-item-img"
+          src="https://picsum.photos/seed/espresso-black-cup/700/700" alt="Espresso">
+        <div class="menu-item-name">The Classic</div>
+        <p class="menu-item-desc">
+          Double-pulled from our house blend. Bright acidity, a velvet body,
+          and a finish that lingers without apology.
+        </p>
+        <div class="menu-item-price">From Rp 35,000</div>
+      </div>
+
+      <div class="menu-item reveal reveal-delay-1">
+        <div class="menu-item-num">02 — Pour Over</div>
+        <img class="menu-item-img"
+          src="https://picsum.photos/seed/pourover-v60-coffee/700/700" alt="Pour Over">
+        <div class="menu-item-name">V60 Origin Series</div>
+        <p class="menu-item-desc">
+          Rotating single-origin selections, changed weekly. Each cup is a
+          conversation with the land that grew it.
+        </p>
+        <div class="menu-item-price">From Rp 55,000</div>
+      </div>
+
+      <div class="menu-item reveal reveal-delay-2">
+        <div class="menu-item-num">03 — Milk</div>
+        <img class="menu-item-img"
+          src="https://picsum.photos/seed/flat-white-latte/700/700" alt="White Coffee">
+        <div class="menu-item-name">White Series</div>
+        <p class="menu-item-desc">
+          Silky microfoam meets our signature espresso. Understated in
+          appearance, unmistakable in the cup.
+        </p>
+        <div class="menu-item-price">From Rp 45,000</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── SOURCING ── -->
+  <section class="sourcing">
+    <div class="sourcing-image">
+      <img src="https://picsum.photos/seed/coffee-farm-indonesia/1100/900" alt="Coffee farm sourcing">
+    </div>
+    <div class="sourcing-content">
+      <span class="label">No. 02 — Origin</span>
+      <h2 class="sourcing-heading reveal">
+        From <em>soil</em><br>to cup.
+      </h2>
+      <p class="sourcing-body reveal reveal-delay-1">
+        We work directly with smallholder farms across Sumatra, Java, and
+        Flores — long-term relationships built on mutual respect and
+        shared obsession with quality. No middlemen. No guesswork.
+      </p>
+      <div class="sourcing-stats">
+        <div class="reveal">
+          <div class="stat-big">12+</div>
+          <div class="stat-small">Partner Farms</div>
+        </div>
+        <div class="reveal reveal-delay-1">
+          <div class="stat-big">100%</div>
+          <div class="stat-small">Traceable Origin</div>
+        </div>
+        <div class="reveal reveal-delay-2">
+          <div class="stat-big">48h</div>
+          <div class="stat-small">Roast to Cup</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── VISIT ── -->
+  <section class="visit" id="visit">
+    <div class="visit-main">
+      <span class="label">No. 03 — Find Us</span>
+      <h2 class="visit-heading reveal">Come<br>find<br>us.</h2>
+      <a href="#" class="btn-outline" style="align-self: flex-start;" class="reveal">
+        Get Directions
+        <svg width="15" height="15" viewBox="0 0 15 15" fill="none">
+          <path d="M2.5 7.5H12.5M12.5 7.5L8.5 3.5M12.5 7.5L8.5 11.5"
+            stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </a>
+    </div>
+
+    <div class="visit-col reveal">
+      <div>
+        <div class="visit-field-label">Address</div>
+        <div class="visit-field-value">
+          Jl. Kemang Raya No. 88<br>
+          South Jakarta, 12730
+        </div>
+      </div>
+      <div>
+        <div class="visit-field-label">Contact</div>
+        <div class="visit-field-value">hello@bolacafe.id</div>
+      </div>
+    </div>
+
+    <div class="visit-col reveal reveal-delay-1">
+      <div>
+        <div class="visit-field-label">Hours</div>
+        <div class="visit-field-value">
+          Mon – Fri &nbsp; 07:00 – 22:00<br>
+          Sat – Sun &nbsp; 08:00 – 23:00
+        </div>
+      </div>
+      <div>
+        <div class="visit-field-label">Social</div>
+        <div class="visit-field-value">@bolacafe</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ── -->
+  <footer>
+    <div class="footer-brand">BolaCafe</div>
+    <div class="footer-copy">© 2024 BolaCafe. All rights reserved.</div>
+    <nav class="footer-nav" aria-label="Footer navigation">
+      <a href="#">Instagram</a>
+      <a href="#">Privacy</a>
+      <a href="#">Terms</a>
+    </nav>
+  </footer>
+
+  <script>
+    // Nav background on scroll
+    const nav = document.getElementById('nav');
+    window.addEventListener('scroll', () => {
+      nav.classList.toggle('scrolled', window.scrollY > 40);
+    }, { passive: true });
+
+    // Scroll-reveal
+    const revealEls = document.querySelectorAll('.reveal');
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach(e => {
+        if (e.isIntersecting) {
+          e.target.classList.add('visible');
+          io.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.12 });
+
+    revealEls.forEach(el => io.observe(el));
+  </script>
+</body>
+</html>

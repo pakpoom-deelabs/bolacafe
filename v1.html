@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BolaCafe — Modern Coffee</title>
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --ink:    #0c0c0c;
+      --paper:  #ffffff;
+      --cream:  #f4f0eb;
+      --stone:  #8a8880;
+      --mist:   #e4e2df;
+      --dark2:  #171714;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+      background: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    /* ── Navigation ── */
+    .nav {
+      position: fixed;
+      inset: 0 0 auto;
+      z-index: 200;
+      padding: 30px 52px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      transition: background 0.45s ease, padding 0.45s ease, border-color 0.45s ease;
+      border-bottom: 1px solid transparent;
+    }
+    .nav.pinned {
+      background: rgba(255,255,255,0.96);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      padding: 18px 52px;
+      border-bottom-color: var(--mist);
+    }
+
+    .nav-logo {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 19px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      color: var(--paper);
+      text-decoration: none;
+      transition: color 0.45s ease;
+    }
+    .nav.pinned .nav-logo { color: var(--ink); }
+
+    .nav-links {
+      display: flex;
+      gap: 36px;
+      list-style: none;
+    }
+    .nav-links a {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: rgba(255,255,255,0.6);
+      transition: color 0.3s;
+    }
+    .nav-links a:hover { color: var(--paper); }
+    .nav.pinned .nav-links a { color: var(--stone); }
+    .nav.pinned .nav-links a:hover { color: var(--ink); }
+
+    .nav-cta {
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--paper);
+      border: 1px solid rgba(255,255,255,0.35);
+      padding: 10px 20px;
+      transition: color 0.3s, border-color 0.3s, background 0.3s;
+    }
+    .nav-cta:hover { background: var(--paper); color: var(--ink); }
+    .nav.pinned .nav-cta { color: var(--ink); border-color: var(--ink); }
+    .nav.pinned .nav-cta:hover { background: var(--ink); color: var(--paper); }
+
+    /* ── Hero ── */
+    .hero {
+      position: relative;
+      height: 100vh;
+      min-height: 640px;
+      background: var(--ink);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      overflow: hidden;
+    }
+
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      opacity: 0.32;
+      will-change: transform;
+    }
+
+    .hero-grain {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.08'/%3E%3C/svg%3E");
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    .hero-body {
+      position: relative;
+      z-index: 2;
+      padding: 0 52px 88px;
+    }
+
+    .eyebrow {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 36px;
+      display: block;
+    }
+
+    .hero-headline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(60px, 9.5vw, 148px);
+      font-weight: 400;
+      line-height: 0.9;
+      letter-spacing: -0.03em;
+      color: var(--paper);
+      margin-bottom: 52px;
+    }
+    .hero-headline span {
+      display: block;
+      color: rgba(255,255,255,0.28);
+      font-style: italic;
+    }
+
+    .hero-sub {
+      font-size: 13px;
+      letter-spacing: 0.07em;
+      color: rgba(255,255,255,0.5);
+      line-height: 2;
+      max-width: 280px;
+    }
+
+    .hero-scroll-hint {
+      position: absolute;
+      bottom: 44px;
+      right: 52px;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--stone);
+      writing-mode: vertical-lr;
+    }
+    .hero-scroll-hint::after {
+      content: '';
+      width: 1px;
+      height: 56px;
+      background: currentColor;
+      opacity: 0.4;
+    }
+
+    /* ── Ticker ── */
+    .ticker {
+      background: var(--dark2);
+      padding: 0;
+      overflow: hidden;
+      height: 48px;
+      display: flex;
+      align-items: center;
+    }
+    .ticker-track {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      white-space: nowrap;
+      animation: ticker-scroll 28s linear infinite;
+    }
+    @keyframes ticker-scroll {
+      from { transform: translateX(0); }
+      to   { transform: translateX(-50%); }
+    }
+    .ticker-item {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--stone);
+      padding: 0 40px;
+      border-right: 1px solid rgba(255,255,255,0.08);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .ticker-item::before {
+      content: '●';
+      font-size: 6px;
+      color: rgba(255,255,255,0.2);
+    }
+
+    /* ── Intro ── */
+    .intro {
+      padding: 148px 52px;
+      display: grid;
+      grid-template-columns: 5fr 4fr;
+      gap: 100px;
+      align-items: start;
+    }
+
+    .intro-statement {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 3.8vw, 56px);
+      font-weight: 400;
+      line-height: 1.22;
+      letter-spacing: -0.015em;
+    }
+    .intro-statement em {
+      font-style: italic;
+      color: #bbb;
+    }
+
+    .intro-aside {
+      padding-top: 12px;
+      border-top: 1px solid var(--mist);
+    }
+    .label {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--stone);
+      display: block;
+      margin-bottom: 22px;
+    }
+    .body-text {
+      font-size: 14px;
+      line-height: 1.95;
+      color: #555;
+    }
+    .arrow-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      margin-top: 36px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--ink);
+      border-bottom: 1px solid var(--ink);
+      padding-bottom: 5px;
+      transition: gap 0.3s ease;
+    }
+    .arrow-link:hover { gap: 22px; }
+    .arrow-link::after { content: '→'; font-size: 13px; letter-spacing: 0; }
+
+    /* ── Menu ── */
+    .menu-section {
+      background: var(--cream);
+      padding: 112px 52px;
+    }
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      margin-bottom: 72px;
+      padding-bottom: 28px;
+      border-bottom: 1px solid rgba(0,0,0,0.1);
+    }
+    .section-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(34px, 4.5vw, 60px);
+      font-weight: 400;
+      letter-spacing: -0.022em;
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2px;
+    }
+    .menu-card {
+      background: var(--paper);
+      padding: 48px 40px 44px;
+      cursor: default;
+      transition: background 0.35s ease;
+    }
+    .menu-card:hover { background: var(--ink); }
+    .menu-card:hover .menu-card-tag,
+    .menu-card:hover .menu-card-price { color: var(--stone); }
+    .menu-card:hover .menu-card-name,
+    .menu-card:hover .menu-card-origin,
+    .menu-card:hover .menu-card-desc { color: var(--paper); }
+
+    .menu-card-tag {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.26em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 28px;
+      display: block;
+      transition: color 0.35s;
+    }
+    .menu-card-name {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 26px;
+      font-weight: 400;
+      letter-spacing: -0.01em;
+      margin-bottom: 6px;
+      transition: color 0.35s;
+    }
+    .menu-card-origin {
+      font-size: 12px;
+      font-style: italic;
+      color: var(--stone);
+      margin-bottom: 22px;
+      transition: color 0.35s;
+    }
+    .menu-card-desc {
+      font-size: 13px;
+      line-height: 1.85;
+      color: #666;
+      transition: color 0.35s;
+    }
+    .menu-card-price {
+      margin-top: 28px;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+      transition: color 0.35s;
+    }
+
+    /* ── Feature Split ── */
+    .feature {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 68vh;
+    }
+    .feature-image {
+      overflow: hidden;
+      position: relative;
+    }
+    .feature-image img { transition: transform 0.9s ease; }
+    .feature:hover .feature-image img { transform: scale(1.05); }
+
+    .feature-content {
+      background: var(--dark2);
+      padding: 96px 80px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      color: var(--paper);
+    }
+    .feature-content .label { margin-bottom: 36px; }
+    .feature-headline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(30px, 3.5vw, 50px);
+      font-weight: 400;
+      line-height: 1.18;
+      letter-spacing: -0.015em;
+      margin-bottom: 28px;
+    }
+    .feature-body {
+      font-size: 14px;
+      line-height: 1.95;
+      color: rgba(255,255,255,0.5);
+      max-width: 380px;
+      margin-bottom: 48px;
+    }
+    .arrow-link-light {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 10px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      text-decoration: none;
+      color: var(--paper);
+      border-bottom: 1px solid rgba(255,255,255,0.25);
+      padding-bottom: 5px;
+      transition: gap 0.3s, border-color 0.3s;
+    }
+    .arrow-link-light:hover { gap: 22px; border-color: var(--paper); }
+    .arrow-link-light::after { content: '→'; font-size: 13px; letter-spacing: 0; }
+
+    /* ── Stats ── */
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      border-top: 1px solid var(--mist);
+    }
+    .stat {
+      padding: 64px 52px;
+      border-right: 1px solid var(--mist);
+    }
+    .stat:last-child { border-right: none; }
+    .stat-num {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 60px;
+      font-weight: 400;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      margin-bottom: 10px;
+    }
+    .stat-label {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    /* ── Pullquote ── */
+    .pullquote-section {
+      background: var(--cream);
+      padding: 148px 52px;
+      text-align: center;
+    }
+    .pullquote-wrap {
+      max-width: 800px;
+      margin: 0 auto;
+    }
+    .pullquote-mark {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 100px;
+      line-height: 0.6;
+      color: rgba(0,0,0,0.12);
+      display: block;
+      margin-bottom: 44px;
+    }
+    .pullquote-text {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(22px, 2.8vw, 38px);
+      font-weight: 400;
+      line-height: 1.5;
+      letter-spacing: -0.01em;
+      margin-bottom: 36px;
+    }
+    .pullquote-attr {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--stone);
+    }
+
+    /* ── Gallery ── */
+    .gallery {
+      display: grid;
+      grid-template-columns: 3fr 2fr 2fr;
+      grid-template-rows: 420px 320px;
+      gap: 3px;
+    }
+    .gallery-cell {
+      overflow: hidden;
+      position: relative;
+    }
+    .gallery-cell:first-child { grid-row: 1 / 3; }
+    .gallery-cell img { transition: transform 0.7s ease; }
+    .gallery-cell:hover img { transform: scale(1.07); }
+
+    /* ── CTA ── */
+    .cta-section {
+      background: var(--ink);
+      padding: 136px 52px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 80px;
+      align-items: end;
+    }
+    .cta-headline {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(40px, 5.5vw, 80px);
+      font-weight: 400;
+      line-height: 1.05;
+      letter-spacing: -0.025em;
+      color: var(--paper);
+    }
+    .cta-headline em {
+      display: block;
+      font-style: italic;
+      color: rgba(255,255,255,0.3);
+    }
+    .cta-right { padding-top: 16px; }
+    .cta-body {
+      font-size: 14px;
+      line-height: 1.95;
+      color: rgba(255,255,255,0.45);
+      margin-bottom: 20px;
+    }
+    .hours {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      color: rgba(255,255,255,0.3);
+      line-height: 2.2;
+      margin-bottom: 44px;
+    }
+    .btn-solid {
+      display: inline-block;
+      padding: 16px 36px;
+      background: var(--paper);
+      color: var(--ink);
+      font-size: 10px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: background 0.3s, color 0.3s;
+    }
+    .btn-solid:hover { background: var(--stone); color: var(--paper); }
+
+    /* ── Footer ── */
+    footer {
+      padding: 72px 52px 40px;
+      display: grid;
+      grid-template-columns: 2fr 1fr 1fr 1fr;
+      gap: 48px;
+      border-top: 1px solid var(--mist);
+    }
+    .footer-brand {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 17px;
+      font-weight: 400;
+      letter-spacing: 0.06em;
+      margin-bottom: 14px;
+    }
+    .footer-tagline {
+      font-size: 12px;
+      color: var(--stone);
+      line-height: 1.7;
+    }
+    .footer-col-title {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: var(--stone);
+      margin-bottom: 20px;
+    }
+    .footer-col ul { list-style: none; }
+    .footer-col ul li + li { margin-top: 10px; }
+    .footer-col a {
+      font-size: 13px;
+      text-decoration: none;
+      color: var(--ink);
+      transition: color 0.2s;
+    }
+    .footer-col a:hover { color: var(--stone); }
+    .footer-bottom {
+      padding: 24px 52px;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid var(--mist);
+    }
+    .footer-copy {
+      font-family: "Courier New", Courier, monospace;
+      font-size: 9px;
+      letter-spacing: 0.18em;
+      color: var(--stone);
+    }
+
+    /* ── Scroll Animations ── */
+    .fade-up {
+      opacity: 0;
+      transform: translateY(28px);
+      transition: opacity 0.75s ease, transform 0.75s ease;
+    }
+    .fade-in {
+      opacity: 0;
+      transition: opacity 0.9s ease;
+    }
+    .fade-up.vis, .fade-in.vis {
+      opacity: 1;
+      transform: none;
+    }
+    .d1 { transition-delay: 0.1s; }
+    .d2 { transition-delay: 0.2s; }
+    .d3 { transition-delay: 0.3s; }
+    .d4 { transition-delay: 0.4s; }
+  </style>
+</head>
+<body>
+
+<!-- ── Navigation ── -->
+<nav class="nav" id="site-nav">
+  <a href="#" class="nav-logo">BolaCafe</a>
+  <ul class="nav-links">
+    <li><a href="#menu">Menu</a></li>
+    <li><a href="#craft">Craft</a></li>
+    <li><a href="#visit">Visit</a></li>
+  </ul>
+  <a href="#order" class="nav-cta">Order Now</a>
+</nav>
+
+<!-- ── Hero ── -->
+<section class="hero">
+  <div class="hero-bg" id="hero-parallax">
+    <img src="https://picsum.photos/seed/coffeeroast/1920/1080" alt="Coffee">
+  </div>
+  <div class="hero-grain"></div>
+  <div class="hero-body">
+    <span class="eyebrow">Est. 2024 — Modern Coffee Shop</span>
+    <h1 class="hero-headline">
+      Coffee,<br>
+      <span>distilled.</span>
+    </h1>
+    <p class="hero-sub">Specialty-grade. Single origin.<br>Served the way it deserves to be.</p>
+  </div>
+  <div class="hero-scroll-hint">Scroll</div>
+</section>
+
+<!-- ── Ticker ── -->
+<div class="ticker">
+  <div class="ticker-track" id="ticker-track">
+    <div class="ticker-item">Single Origin Beans</div>
+    <div class="ticker-item">Small Batch Roasting</div>
+    <div class="ticker-item">Seasonal Selection</div>
+    <div class="ticker-item">Specialty Grade Only</div>
+    <div class="ticker-item">Direct Trade Partners</div>
+    <div class="ticker-item">Zero Compromise Quality</div>
+    <div class="ticker-item">Single Origin Beans</div>
+    <div class="ticker-item">Small Batch Roasting</div>
+    <div class="ticker-item">Seasonal Selection</div>
+    <div class="ticker-item">Specialty Grade Only</div>
+    <div class="ticker-item">Direct Trade Partners</div>
+    <div class="ticker-item">Zero Compromise Quality</div>
+  </div>
+</div>
+
+<!-- ── Intro / Philosophy ── -->
+<section class="intro">
+  <div class="intro-statement fade-up">
+    A new grammar<br>
+    for the cup.<br>
+    <em>Spoken quietly.</em>
+  </div>
+  <div class="intro-aside fade-up d2">
+    <span class="label">Our Philosophy</span>
+    <p class="body-text">
+      BolaCafe was built on a single belief: that great coffee doesn't need noise to announce itself. We source from farms we visit, roast in small batches, and serve in a space that respects your attention. Nothing is here by accident.
+    </p>
+    <a href="#craft" class="arrow-link">Our Story</a>
+  </div>
+</section>
+
+<!-- ── Menu ── -->
+<section class="menu-section" id="menu">
+  <div class="section-header fade-up">
+    <h2 class="section-title">The Menu</h2>
+    <span class="label" style="margin: 0;">Spring / Summer 2024</span>
+  </div>
+  <div class="menu-grid">
+    <div class="menu-card fade-up">
+      <span class="menu-card-tag">Signature</span>
+      <h3 class="menu-card-name">Bola Noir</h3>
+      <p class="menu-card-origin">Ethiopia Yirgacheffe, Natural</p>
+      <p class="menu-card-desc">Dark, concentrated, irreducible. Notes of blackcurrant, bittersweet chocolate, and cedar smoke. Our defining cup.</p>
+      <p class="menu-card-price">£4.50</p>
+    </div>
+    <div class="menu-card fade-up d1">
+      <span class="menu-card-tag">Seasonal</span>
+      <h3 class="menu-card-name">White Bloom</h3>
+      <p class="menu-card-origin">Colombia Huila, Washed</p>
+      <p class="menu-card-desc">A flat white built for lightness. Floral and clean, with nectarine sweetness that lingers well after the last sip.</p>
+      <p class="menu-card-price">£5.00</p>
+    </div>
+    <div class="menu-card fade-up d2">
+      <span class="menu-card-tag">Cold</span>
+      <h3 class="menu-card-name">Stone Cold</h3>
+      <p class="menu-card-origin">Kenya AA, 18hr Cold Steep</p>
+      <p class="menu-card-desc">Brewed overnight without heat. Silky, intense, and bright — with red fruit acidity that speaks for itself over ice.</p>
+      <p class="menu-card-price">£5.50</p>
+    </div>
+    <div class="menu-card fade-up d1">
+      <span class="menu-card-tag">New</span>
+      <h3 class="menu-card-name">Ritual Matcha</h3>
+      <p class="menu-card-origin">Uji Prefecture, Japan</p>
+      <p class="menu-card-desc">Ceremonial-grade, whisked to a velvet microfoam. Balanced with steamed oat milk to a precise 1:3 ratio.</p>
+      <p class="menu-card-price">£5.50</p>
+    </div>
+    <div class="menu-card fade-up d2">
+      <span class="menu-card-tag">Classic</span>
+      <h3 class="menu-card-name">The Cortado</h3>
+      <p class="menu-card-origin">Brazil Sul de Minas, Pulped</p>
+      <p class="menu-card-desc">Equal parts espresso and steamed milk. An act of restraint. Warm, nutty, quietly perfect.</p>
+      <p class="menu-card-price">£4.00</p>
+    </div>
+    <div class="menu-card fade-up d3">
+      <span class="menu-card-tag">Limited</span>
+      <h3 class="menu-card-name">Ferment No.3</h3>
+      <p class="menu-card-origin">Panama Geisha, Anaerobic</p>
+      <p class="menu-card-desc">Jasmine, white peach, bergamot. Our rarest expression — only available while this lot lasts.</p>
+      <p class="menu-card-price">£9.00</p>
+    </div>
+  </div>
+</section>
+
+<!-- ── Feature: Craft ── -->
+<section class="feature" id="craft">
+  <div class="feature-image">
+    <img src="https://picsum.photos/seed/barista-hands/900/1200" alt="Barista at work">
+  </div>
+  <div class="feature-content">
+    <span class="label">Origin &amp; Craft</span>
+    <h2 class="feature-headline fade-up">
+      Every bean<br>earned its place<br>in your cup.
+    </h2>
+    <p class="feature-body fade-up d1">
+      We work directly with small-holder farms across Ethiopia, Colombia, Kenya, and Panama — visiting in person, paying above Fairtrade. Our seasonal menu follows the harvest, not the trend.
+    </p>
+    <a href="#" class="arrow-link-light fade-up d2">Meet Our Farms</a>
+  </div>
+</section>
+
+<!-- ── Stats ── -->
+<section class="stats-row">
+  <div class="stat fade-up">
+    <div class="stat-num">12</div>
+    <div class="stat-label">Origin Countries</div>
+  </div>
+  <div class="stat fade-up d1">
+    <div class="stat-num">48h</div>
+    <div class="stat-label">Roast to Cup</div>
+  </div>
+  <div class="stat fade-up d2">
+    <div class="stat-num">100%</div>
+    <div class="stat-label">Specialty Grade</div>
+  </div>
+  <div class="stat fade-up d3">
+    <div class="stat-num">0</div>
+    <div class="stat-label">Compromises</div>
+  </div>
+</section>
+
+<!-- ── Pullquote ── -->
+<section class="pullquote-section">
+  <div class="pullquote-wrap fade-in">
+    <span class="pullquote-mark">"</span>
+    <p class="pullquote-text">
+      The best cup of coffee is the one you slow down enough to notice.
+    </p>
+    <p class="pullquote-attr">BolaCafe — Our Guiding Principle</p>
+  </div>
+</section>
+
+<!-- ── Gallery ── -->
+<section class="gallery">
+  <div class="gallery-cell">
+    <img src="https://picsum.photos/seed/interior-cafe/900/740" alt="BolaCafe interior">
+  </div>
+  <div class="gallery-cell">
+    <img src="https://picsum.photos/seed/lattepour/600/420" alt="Latte art">
+  </div>
+  <div class="gallery-cell">
+    <img src="https://picsum.photos/seed/roastedbeans/600/420" alt="Coffee beans">
+  </div>
+  <div class="gallery-cell">
+    <img src="https://picsum.photos/seed/pourover-brew/600/320" alt="Pour over">
+  </div>
+  <div class="gallery-cell">
+    <img src="https://picsum.photos/seed/coffee-morning/600/320" alt="Morning coffee">
+  </div>
+</section>
+
+<!-- ── CTA / Visit ── -->
+<section class="cta-section" id="visit">
+  <div>
+    <h2 class="cta-headline fade-up">
+      Come as you are.<br>
+      <em>Leave slower.</em>
+    </h2>
+  </div>
+  <div class="cta-right fade-up d2">
+    <p class="cta-body">
+      BolaCafe is open seven days a week. Find us in the heart of the city — a quiet room designed around one idea: the quality of the cup.
+    </p>
+    <p class="hours">
+      Monday – Friday &nbsp;&nbsp;07:00 – 19:00<br>
+      Saturday – Sunday &nbsp;08:00 – 18:00
+    </p>
+    <a href="#" class="btn-solid" id="order">Get Directions</a>
+  </div>
+</section>
+
+<!-- ── Footer ── -->
+<footer>
+  <div>
+    <div class="footer-brand">BolaCafe</div>
+    <p class="footer-tagline">Modern coffee,<br>served with intention.</p>
+  </div>
+  <div class="footer-col">
+    <p class="footer-col-title">Explore</p>
+    <ul>
+      <li><a href="#">Menu</a></li>
+      <li><a href="#">The Roastery</a></li>
+      <li><a href="#">Our Story</a></li>
+      <li><a href="#">Events</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <p class="footer-col-title">Connect</p>
+    <ul>
+      <li><a href="#">Instagram</a></li>
+      <li><a href="#">Newsletter</a></li>
+      <li><a href="#">Press</a></li>
+      <li><a href="#">Wholesale</a></li>
+    </ul>
+  </div>
+  <div class="footer-col">
+    <p class="footer-col-title">Find Us</p>
+    <p class="footer-tagline">
+      12 Bola Street<br>
+      London, EC1A 2BX<br><br>
+      hello@bolacafe.com<br>
+      +44 20 7000 0000
+    </p>
+  </div>
+</footer>
+<div class="footer-bottom">
+  <span class="footer-copy">© 2024 BolaCafe. All rights reserved.</span>
+  <span class="footer-copy">Crafted with intention.</span>
+</div>
+
+<script>
+  // Nav scroll state
+  const nav = document.getElementById('site-nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('pinned', window.scrollY > 64);
+  }, { passive: true });
+
+  // Hero parallax
+  const heroBg = document.getElementById('hero-parallax');
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (y < window.innerHeight) {
+      heroBg.style.transform = 'translateY(' + (y * 0.38) + 'px)';
+    }
+  }, { passive: true });
+
+  // Intersection-driven entrance animations
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('vis');
+        io.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.12 });
+
+  document.querySelectorAll('.fade-up, .fade-in').forEach(el => io.observe(el));
+</script>
+</body>
+</html>
